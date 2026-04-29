@@ -1,0 +1,125 @@
+{
+  "hello": "Hello World!",
+  "auth": {
+    "user-not-found": "User not found",
+    "invalid-token": "Invalid token",
+    "invalid-credentials": "Invalid credentials",
+    "account-not-verified": "Account not verified",
+    "reset-password-request": {
+      "error": "Error sending reset password email",
+      "success": "Reset password email sent successfully"
+    },
+    "reset-password": {
+      "success": "Password reset successfully",
+      "error": "Error resetting password" 
+    },
+    "presignup": {
+      "error": "Error sending pre-signup email",
+      "success": "Pre-signup email sent successfully"
+    },
+    "signup": {
+      "error": "Signup error",
+      "success": "User registered successfully",
+      "email-and-token-dont-match": "Invalid email",
+      "email-already-in-use": "Email already in use",
+      "invalid-email": "Please provide a valid email address",
+      "email-must-be-string": "Email must be a string",
+      "password-must-be-string": "Password must be a string",
+      "password-min-length": "Password must be at least 6 characters long",
+      "token-must-be-string": "Registration token must be a string"
+    },
+    "login": {
+      "error": "Login error",
+      "success": "Login successful",
+      "invalid-email": "Invalid email",
+      "email-required": "Email is required",
+      "password-required": "Password is required",
+      "password-min-length": "Password must be at least 8 characters long",
+      "password-must-be-a-string": "Password must be a string"
+    },
+    "account-deleted": "Account deleted successfully",
+    "error-deleting-account": "Error deleting account"
+  },
+  "profile": {
+    "invalid-profile-type": "Invalid profile type",
+    "person-profile-found": "Person profile found",
+    "person-profile-not-found": "Person profile not found",
+    "company-profile-found": "Company profile found",
+    "company-profile-not-found": "Company profile not found",
+    "person-profile-updated": "Person profile updated",
+    "company-profile-updated": "Company profile updated",
+    "person-profile-update-error": "Error updating person profile",
+    "company-profile-update-error": "Error updating company profile",
+    "profiles-found": "Profiles found successfully"
+  },
+  "workspace": {
+    "error-creating-workspace": "Error creating workspace",
+    "error-updating-workspace": "Error updating workspace",
+    "error-deleting-workspace": "Error deleting workspace",
+    "error-finding-workspace": "Error finding workspace",
+    "error-finding-workspaces-by-owner": "Error finding workspaces by owner",
+    "error-finding-workspaces-by-team-user": "Error finding workspaces by team user",
+    "error-adding-team-user": "Error adding team user",
+    "workspace-not-found": "Workspace not found",
+    "workspace-found": "Workspace found",
+    "team-user-added": "Team user added",
+    "team-user-removed": "Team user removed",
+    "error-removing-team-user": "Error removing team user",
+    "my-workspaces-found": "My workspaces found",
+    "error-finding-my-workspaces": "Error finding my workspaces",
+    "user-not-in-workspace": "User not in workspace",
+    "error-finding-workspace-token": "Error finding workspace token",
+    "workspace-token-found": "Workspace token found",
+    "role-not-found": "Role not found",
+    "acl-user-added": "User added to workspace ACL successfully",
+    "acl-user-removed": "User removed from workspace ACL successfully",
+    "acl-user-updated": "User role updated in workspace ACL successfully",
+    "error-adding-acl-user": "Error adding user to workspace ACL",
+    "error-removing-acl-user": "Error removing user from workspace ACL",
+    "error-updating-acl-user": "Error updating user role in workspace ACL"
+  },
+  "person-profile": {
+    "person-profile-create-error": "Error creating person profile",
+    "person-profile-found": "Person profile found",
+    "person-profile-not-found": "Person profile not found",
+    "person-profile-updated": "Person profile updated",
+    "person-profile-update-error": "Error updating person profile"
+  },
+  "company-profile": {
+    "company-profile-create-error": "Error creating company profile",
+    "company-profile-found": "Company profile found",
+    "company-profile-not-found": "Company profile not found",
+    "company-profile-updated": "Company profile updated",
+    "company-profile-update-error": "Error updating company profile"
+  },
+  "posts": {
+    "post-created": "Post created successfully",
+    "posts-found": "Posts found successfully",
+    "post-found": "Post found successfully",
+    "post-not-found": "Post not found",
+    "post-updated": "Post updated successfully",
+    "post-deleted": "Post deleted successfully",
+    "error-creating-post": "Error creating post",
+    "error-finding-posts": "Error finding posts",
+    "error-finding-post": "Error finding post",
+    "error-updating-post": "Error updating post",
+    "error-deleting-post": "Error deleting post",
+    "insufficient-permissions": "Insufficient permissions. You must be the post creator or workspace owner",
+    "error-checking-permissions": "Error checking permissions"
+  },
+  "roles": {
+    "role-created": "Role created successfully",
+    "roles-found": "Roles found successfully",
+    "role-found": "Role found successfully",
+    "role-not-found": "Role not found",
+    "role-updated": "Role updated successfully",
+    "role-deleted": "Role deleted successfully",
+    "error-creating-role": "Error creating role",
+    "error-finding-roles": "Error finding roles",
+    "error-finding-role": "Error finding role",
+    "error-updating-role": "Error updating role",
+    "error-deleting-role": "Error deleting role",
+    "insufficient-permissions": "Insufficient permissions. You must be the role creator or workspace owner",
+    "error-checking-permissions": "Error checking permissions"
+  }
+}
