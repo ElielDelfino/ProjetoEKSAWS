@@ -23,7 +23,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 
 WORKDIR /app
-RUN apk add --no-cache python3 make g++
+RUN apk add --no-cache python3 make g++ curl
 
 COPY package.json ./
 COPY --from=dependencies /app/node_modules ./node_modules
@@ -35,4 +35,7 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/src/i18n ./src/i18n
 
 EXPOSE 3000
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -f http://localhost:3000/ || exit 1
 CMD ["node", "dist/main.js"]

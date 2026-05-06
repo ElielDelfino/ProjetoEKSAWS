@@ -1,3 +1,13 @@
+import tracer from 'dd-trace';
+if (process.env.NODE_ENV === 'production') {
+  tracer.init({
+    service: 'kunlatek-api',
+    env: process.env.DD_ENV || 'dev',
+    version: process.env.DD_VERSION || '1.0.0',
+    logInjection: true, // correlaciona trace_id nos logs
+  });
+}
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';

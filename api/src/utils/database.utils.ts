@@ -25,17 +25,24 @@ export const getDatabaseConfig = (database: DatabaseEnum) => {
         autoLoadEntities: true,
       });
 
-     case DatabaseEnum.MYSQL:
+    case DatabaseEnum.MYSQL:
       return TypeOrmModule.forRoot({
         type: 'mysql',
-        host: 'mysql',
-        port: 3306,
-        username: 'appuser',
-        password: 'password123',
-        database: 'rapida-quickstart',
         autoLoadEntities: true,
+
+        // ── RDS (produção/EKS) ──────────────────────────────────────────
+        url: process.env.DATABASE_URL,
         synchronize: true,
-      }); 
+        ssl: { rejectUnauthorized: false },
+
+        // ── LOCAL (docker-compose) ──────────────────────────────────────
+        // host: process.env.DB_HOST || 'mysql',
+        // port: parseInt(process.env.DB_PORT || '3306'),
+        // username: process.env.DB_USER || 'appuser',
+        // password: process.env.DB_PASS || 'password123',
+        // database: process.env.DB_NAME || 'rapida-quickstart',
+        // synchronize: true,
+      });
   }
 };
 

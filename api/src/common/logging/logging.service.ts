@@ -28,15 +28,22 @@ export class CustomLogger extends Logger implements LoggerService {
         }
 
         // Configure console transport
-        const consoleFormat = winston.format.combine(
-            winston.format.colorize(),
-            winston.format.timestamp(),
-            winston.format.printf(({ level, message, timestamp, context, ...meta }) => {
-                return `[${timestamp}] ${level} [${context}] ${message} ${
-                    Object.keys(meta).length ? JSON.stringify(meta, null, 2) : ''
-                }`;
-            })
-        );
+        const isProd = process.env.NODE_ENV === 'production';
+
+        const consoleFormat = isProd
+            ? winston.format.combine(
+                winston.format.timestamp(),
+                winston.format.json(), // JSON puro para o Datadog coletar
+              )
+            : winston.format.combine(
+                winston.format.colorize(),
+                winston.format.timestamp(),
+                winston.format.printf(({ level, message, timestamp, context, ...meta }) => {
+                    return `[${timestamp}] ${level} [${context}] ${message} ${
+                        Object.keys(meta).length ? JSON.stringify(meta, null, 2) : ''
+                    }`;
+                })
+              );
 
         // Configure file transport
         const fileFormat = winston.format.combine(
