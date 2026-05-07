@@ -97,5 +97,7 @@ resource "helm_release" "datadog" {
     value = "true"
   }
 
-  depends_on = [kubernetes_secret_v1.datadog]
+  depends_on = [kubernetes_secret_v1.datadog, helm_release.lbc]
+
+  timeout = 600
 }

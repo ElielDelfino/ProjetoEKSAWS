@@ -40,6 +40,9 @@ module "database" {
   allowed_cidr_blocks       = [var.vpc_cidr]
   node_security_group_id    = module.eks.node_security_group_id
   cluster_security_group_id = module.eks.cluster_security_group_id
+  eks_cluster_name          = var.eks_cluster_name
+
+  depends_on = [module.eks]
 }
 
 module "ecr" {
@@ -64,7 +67,8 @@ module "eks" {
   desired_size       = var.eks_desired_size
   min_size           = var.eks_min_size
   max_size           = var.eks_max_size
-  admin_iam_arn      = var.eks_admin_iam_arn
+  admin_iam_arn           = var.eks_admin_iam_arn
+  github_actions_role_arn = "arn:aws:iam::890871562295:role/GithubActionsAppDevOps"
 }
 
 module "irsa_ebs_csi" {

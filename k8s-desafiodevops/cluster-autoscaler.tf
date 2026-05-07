@@ -17,7 +17,7 @@ resource "helm_release" "cluster_autoscaler" {
 
   set {
     name  = "rbac.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
-    value = data.terraform_remote_state.infra.outputs.eks_lbc_role_arn
+    value = data.terraform_remote_state.infra.outputs.eks_cluster_autoscaler_role_arn
   }
 
   set {
@@ -31,4 +31,6 @@ resource "helm_release" "cluster_autoscaler" {
   }
 
   depends_on = [helm_release.lbc]
+
+  timeout = 600
 }

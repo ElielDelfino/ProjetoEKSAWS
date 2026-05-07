@@ -43,3 +43,7 @@ output "secrets_csi_role_arn" {
 output "app_secret_arn" {
   value = aws_secretsmanager_secret.app.arn
 }
+
+output "eks_cluster_autoscaler_role_arn" {
+  value = module.eks.cluster_autoscaler_role_arn
+}

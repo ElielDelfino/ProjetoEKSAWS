@@ -8,3 +8,4 @@ variable "db_allocated_storage" { type = number }
 variable "allowed_cidr_blocks" { type = list(string) }
 variable "node_security_group_id" { type = string }
 variable "cluster_security_group_id" { type = string }
+variable "eks_cluster_name" { type = string }

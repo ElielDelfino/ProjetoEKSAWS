@@ -1,85 +1,211 @@
-# name: Pipeline CI/CD
+name: CI/CD Pipeline
 
-# # on:
-# #   push:
-# #     branches:
-# #       - main
-# #   workflow_dispatch:
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
-# permissions:
-#   id-token: write
-#   contents: read
+permissions:
+  id-token: write
+  contents: read
 
-# jobs:
-#   build:
-#     name: Build e Push imagens
-#     runs-on: ubuntu-latest
+jobs:
+  # -------------------------------------------------------
+  # CI — Lint, testes, build, scan e push
+  # -------------------------------------------------------
+  ci:
+    name: CI — Build, Scan e Push
+    runs-on: ubuntu-latest
 
-#     steps:
-#       - uses: actions/checkout@v4
+    outputs:
+      image_tag: ${{ steps.meta.outputs.tag }}
 
-#       - name: Configure AWS Credentials
-#         uses: aws-actions/configure-aws-credentials@v5.1.1
-#         with:
-#           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-#           aws-region: ${{ secrets.AWS_REGION }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-#       - name: Login to Amazon ECR
-#         uses: aws-actions/amazon-ecr-login@v2.0.1
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: api/package-lock.json
 
-#       - name: Build e Push backend
-#         run: |
-#           docker build -t ${{ secrets.ECR_REGISTRY }}/my-app-backend:${{ github.sha }} ./api
-#           docker push ${{ secrets.ECR_REGISTRY }}/my-app-backend:${{ github.sha }}
+      - name: Install dependencies
+        run: npm ci
+        working-directory: api
 
-#       - name: Build e Push nginx
-#         run: |
-#           docker build -t ${{ secrets.ECR_REGISTRY }}/my-app-nginx:${{ github.sha }} ./nginx
-#           docker push ${{ secrets.ECR_REGISTRY }}/my-app-nginx:${{ github.sha }}
+      - name: Lint
+        run: npx eslint "src/**/*.ts" --max-warnings=0
+        working-directory: api
 
-#   deploy:
-#     name: Deploy no ECS
-#     runs-on: ubuntu-latest
-#     needs: build
-#     environment: production
+      - name: Testes unitários
+        run: npm test -- --passWithNoTests
+        working-directory: api
 
-#     steps:
-#       - name: Configure AWS Credentials
-#         uses: aws-actions/configure-aws-credentials@v5.1.1
-#         with:
-#           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-#           aws-region: ${{ secrets.AWS_REGION }}
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-#       - name: Registrar nova Task Definition e fazer Deploy
-#         run: |
-#           TASK_DEF=$(aws ecs describe-task-definition \
-#             --task-definition "${{ secrets.ECS_TASK_FAMILY }}" \
-#             --region "${{ secrets.AWS_REGION }}" \
-#             --query 'taskDefinition' \
-#             --output json | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)')
+      - name: Login no ECR
+        uses: aws-actions/amazon-ecr-login@v2
 
-#           NEW_TASK_DEF=$(echo "$TASK_DEF" | jq \
-#             --arg SHA "${{ github.sha }}" \
-#             --arg BACKEND "${{ secrets.ECR_REGISTRY }}/my-app-backend" \
-#             --arg NGINX "${{ secrets.ECR_REGISTRY }}/my-app-nginx" \
-#             '.containerDefinitions |= map(
-#               if .name == "backend" then .image = ($BACKEND + ":" + $SHA)
-#               elif .name == "nginx"   then .image = ($NGINX   + ":" + $SHA)
-#               else . end
-#             )')
+      - name: Definir tag da imagem
+        id: meta
+        run: echo "tag=${{ github.sha }}" >> $GITHUB_OUTPUT
 
-#           echo "$NEW_TASK_DEF" > /tmp/task-def.json
+      - name: Build da imagem
+        run: |
+          docker build \
+            -t ${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ steps.meta.outputs.tag }} \
+            ./api
 
-#           NEW_REVISION=$(aws ecs register-task-definition \
-#             --region "${{ secrets.AWS_REGION }}" \
-#             --cli-input-json file:///tmp/task-def.json \
-#             --query 'taskDefinition.taskDefinitionArn' \
-#             --output text)
+      - name: Scan de vulnerabilidades (Trivy)
+        uses: aquasecurity/trivy-action@0.20.0
+        with:
+          image-ref: ${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ steps.meta.outputs.tag }}
+          format: table
+          exit-code: 1
+          severity: CRITICAL
+          ignore-unfixed: true
 
-#           echo "Nova task definition registrada: $NEW_REVISION"
+      - name: Push para ECR
+        run: |
+          docker push ${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ steps.meta.outputs.tag }}
 
-#           aws ecs update-service \
-#             --cluster "${{ secrets.ECS_CLUSTER }}" \
-#             --service "${{ secrets.ECS_SERVICE }}" \
-#             --task-definition "$NEW_REVISION" \
-#             --region "${{ secrets.AWS_REGION }}"
+  # -------------------------------------------------------
+  # Canary — Deploy com 10% do tráfego e aguarda aprovação
+  # -------------------------------------------------------
+  canary:
+    name: Canary Deploy (10%)
+    runs-on: ubuntu-latest
+    needs: ci
+    environment: canary  # aprovação manual configurada aqui no GitHub
+
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Configurar kubectl
+        run: |
+          aws eks update-kubeconfig \
+            --region ${{ secrets.AWS_REGION }} \
+            --name ${{ secrets.EKS_CLUSTER_NAME }}
+
+      # Cria o Deployment canary com 1 réplica (≈10% do tráfego com 2 stable)
+      - name: Deploy canary
+        run: |
+          kubectl apply -n kunlatek -f - <<EOF
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: kunlatek-api-canary
+            labels:
+              app: kunlatek-api
+              track: canary
+          spec:
+            replicas: 1
+            selector:
+              matchLabels:
+                app: kunlatek-api
+                track: canary
+            template:
+              metadata:
+                labels:
+                  app: kunlatek-api
+                  track: canary
+              spec:
+                serviceAccountName: kunlatek-api-sa
+                volumes:
+                  - name: secrets-store
+                    csi:
+                      driver: secrets-store.csi.k8s.io
+                      readOnly: true
+                      volumeAttributes:
+                        secretProviderClass: kunlatek-api-secrets
+                containers:
+                  - name: kunlatek-api
+                    image: ${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ needs.ci.outputs.image_tag }}
+                    ports:
+                      - containerPort: 3000
+                    envFrom:
+                      - secretRef:
+                          name: kunlatek-api-secret
+                    volumeMounts:
+                      - name: secrets-store
+                        mountPath: /mnt/secrets
+                        readOnly: true
+                    readinessProbe:
+                      httpGet:
+                        path: /
+                        port: 3000
+                      initialDelaySeconds: 10
+                      periodSeconds: 10
+                    livenessProbe:
+                      httpGet:
+                        path: /
+                        port: 3000
+                      initialDelaySeconds: 30
+                      periodSeconds: 15
+          EOF
+
+      # O Service existente seleciona por app=kunlatek-api (sem track)
+      # O canary tem app=kunlatek-api + track=canary, então entra no pool do Service
+      - name: Aguardar canary ficar saudável
+        run: |
+          kubectl rollout status deployment/kunlatek-api-canary \
+            -n kunlatek \
+            --timeout=300s
+
+  # -------------------------------------------------------
+  # Promote — Aprovação manual → promove para stable
+  # -------------------------------------------------------
+  promote:
+    name: Promover para Stable
+    runs-on: ubuntu-latest
+    needs: [ci, canary]
+    environment: production  # aprovação manual aqui
+
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Configurar kubectl
+        run: |
+          aws eks update-kubeconfig \
+            --region ${{ secrets.AWS_REGION }} \
+            --name ${{ secrets.EKS_CLUSTER_NAME }}
+
+      - name: Atualizar stable com nova imagem
+        run: |
+          kubectl set image deployment/kunlatek-api \
+            kunlatek-api=${{ secrets.ECR_REGISTRY }}/${{ secrets.ECR_REPOSITORY }}:${{ needs.ci.outputs.image_tag }} \
+            -n kunlatek
+
+      - name: Aguardar rollout do stable
+        id: rollout
+        run: |
+          kubectl rollout status deployment/kunlatek-api \
+            -n kunlatek \
+            --timeout=300s
+
+      - name: Rollback do stable em caso de falha
+        if: failure() && steps.rollout.conclusion == 'failure'
+        run: |
+          echo "Rollout falhou — executando rollback do stable..."
+          kubectl rollout undo deployment/kunlatek-api -n kunlatek
+          kubectl rollout status deployment/kunlatek-api -n kunlatek --timeout=120s
+
+      - name: Remover canary
+        if: always()
+        run: |
+          kubectl delete deployment kunlatek-api-canary -n kunlatek --ignore-not-found=true

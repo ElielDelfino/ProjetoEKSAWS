@@ -30,3 +30,7 @@ variable "max_size" {
   type    = number
   default = 4
 }
+variable "github_actions_role_arn" {
+  type        = string
+  description = "ARN da role IAM usada pelo GitHub Actions para deploy no EKS"
+}

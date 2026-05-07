@@ -33,3 +33,7 @@ output "node_security_group_id" {
 output "cluster_security_group_id" {
   value = aws_security_group.cluster.id
 }
+
+output "cluster_autoscaler_role_arn" {
+  value = aws_iam_role.cluster_autoscaler.arn
+}

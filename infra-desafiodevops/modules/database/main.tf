@@ -1,3 +1,11 @@
+# SG automático criado pelo EKS e associado aos nodes
+data "aws_security_group" "eks_auto" {
+  filter {
+    name   = "tag:aws:eks:cluster-name"
+    values = [var.eks_cluster_name]
+  }
+}
+
 resource "aws_security_group" "db" {
   name        = "db-sg"
   description = "Security group for database"
@@ -8,7 +16,7 @@ resource "aws_security_group" "db" {
     from_port       = 3306
     to_port         = 3306
     protocol        = "tcp"
-    security_groups = [var.node_security_group_id, var.cluster_security_group_id]
+    security_groups = [var.node_security_group_id, var.cluster_security_group_id, data.aws_security_group.eks_auto.id]
   }
 
   egress {
